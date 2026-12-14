@@ -266,6 +266,7 @@ type ViewModel
         , defaultZoom : Float
         , defaultRotation : Float
         , scroll : InfinityScroll
+        , gap : Int
         }
 
 
@@ -304,6 +305,7 @@ type InfinityScroll
 
 type alias InfinityState =
     { scroll : InfinityScroll
+    , gap : Int
     }
 
 
@@ -443,9 +445,9 @@ startSlideshow slides =
     updateSlideshow { running = True, slidelist = slides }
 
 
-startInfinityMode : InfinityScroll -> List ImageKey -> Msg
-startInfinityMode scroll slides =
-    UpdateView <| Infinity (InfinityState scroll)
+startInfinityMode : InfinityScroll -> Int -> List ImageKey -> Msg
+startInfinityMode scroll gap slides =
+    UpdateView <| Infinity (InfinityState scroll gap)
 
 
 togglePauseSlideshow : SlideshowState -> Msg
@@ -540,7 +542,7 @@ update msg model =
             ( Model viewport cImages cPreferences cState, Cmd.none )
 
         OpenImagePicker ->
-            ( model, Select.files [ "image/png", "image/jpg" ] FilesReceived )
+            ( model, Select.files [ "image/png", "image/jpg", "image/jpeg", "image/webp" ] FilesReceived )
 
         FilesReceived file otherFiles ->
             ( model
@@ -1034,7 +1036,7 @@ subscriptions model =
                                     (always
                                         (Dict.keys data
                                             |> List.sort
-                                            |> startInfinityMode infinityScroll
+                                            |> startInfinityMode infinityScroll 0
                                         )
                                     )
                             ]
@@ -1385,7 +1387,7 @@ viewSelector model =
                                 , dimensionlessImages = processingImages
                                 }
 
-                Infinity { scroll } ->
+                Infinity { scroll, gap } ->
                     InfinityView
                         { backgroundColor = backgroundColor
                         , defaultRotation = 0
@@ -1394,6 +1396,7 @@ viewSelector model =
                         , images = readyImages
                         , viewport = viewport
                         , scroll = scroll
+                        , gap = gap
                         }
 
 
@@ -2217,9 +2220,10 @@ infinityReadingView :
         , defaultRotation : Float
         , defaultZoom : Float
         , scroll : InfinityScroll
+        , gap : Int
     }
     -> Element Msg
-infinityReadingView ({ images, viewport, scroll } as options) =
+infinityReadingView ({ images, viewport, scroll, gap } as options) =
     let
         imageList =
             images
@@ -2230,7 +2234,7 @@ infinityReadingView ({ images, viewport, scroll } as options) =
             viewport.viewport
 
         commonContainerAttr =
-            [ Element.spacing 1 ]
+            [ Element.spacing gap ]
 
         container =
             case scroll of
